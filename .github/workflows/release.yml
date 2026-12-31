@@ -111,27 +111,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: macos-*
           path: release
           merge-multiple: true
-      - name: Verify asset hashes
-        run: |
-          cd release
-          sha256sum --check ./*.sha256
-          version="${GITHUB_REF_NAME#v}"
-          for arch in arm64 x86_64; do
-            test -f "Local-Dictation-$version-macos-$arch.dmg"
-            test -f "Local-Dictation-$version-macos-$arch.dmg.sha256"
-          done
-          test "$(find . -maxdepth 1 -name '*.dmg' | wc -l)" -eq 2
-          test "$(find . -maxdepth 1 -name '*.sha256' | wc -l)" -eq 2
-      - name: Publish prerelease
+      - name: Verify assets and publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" release/*.dmg release/*.sha256 \
-            --verify-tag --prerelease --generate-notes \
-            --notes "Early-access build. See the README for installation, model setup, signing status and permissions."
+        run: python3 scripts/publish_release.py release
